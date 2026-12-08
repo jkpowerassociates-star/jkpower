@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JK Dashboard</title><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0a1630"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="JK Dashboard">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a1630;font:16px/1.5 system-ui,sans-serif;color:#0f1a30}
+form{box-sizing:border-box;background:#fff;border-top:6px solid #ffc400;border-radius:4px;padding:28px 24px;width:min(370px,92vw)}
+h1{margin:0 0 4px;font-size:26px}p{margin:0 0 16px;color:#526079}input[type=password]{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border:1px solid #aeb9cc;border-radius:4px;margin-bottom:12px}
+label{display:flex;gap:8px;align-items:center;margin-bottom:16px;font-size:15px}input[type=checkbox]{width:20px;height:20px}button{width:100%;min-height:48px;border:0;border-radius:4px;background:#0a1630;color:#fff;font-size:17px;font-weight:600}.err{color:#b3261e;margin-top:10px;min-height:1.2em;font-size:15px}</style></head><body>
+<form id="f"><h1>JK Dashboard</h1><p>Private. Enter your password to open.</p><input type="password" id="pw" aria-label="Password" placeholder="Password" autocomplete="current-password" required><label><input type="checkbox" id="rem" checked> Remember on this device</label><button id="go">Open</button><div class="err" id="err" role="alert"></div></form>
+<script>
+(()=>{
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const PRIV="GENycu6gdllroHaxU49bxT2CBBo41xQp2AvFiIReT3kvpeQuVGQPVspqllgJbGj1TsrkK+7e9nskBhdrVlHlJNeRGH9tA5RMGGqGjlMiCHWTUtc/fswDZ3RtIdjRZ0v7H+nTk+TEfC5Tmkybs+pW3Jxdx1dFuOR0gOibDw4loEL1I4HYGjuCPJhxRyME5PezsWTcsErBFBFGGierH2sXPmnorH4PGw==",EPK="BOlaEfSxIZpVSXpwNDlALfpH1WYdInXTpDg+uBoAIKvzIxvinoH8QrtkNWLOEoqLNHustouDDQPFstELKuXAtEc=",SALT="Sms0bG9jay1zYWx0LTIwMjY=",ITER=310000,KEYNAME="jk_lock_key",b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),AD=new TextEncoder().encode("jkdash"),X=crypto.subtle;
+const key=async raw=>{const p=b64(PRIV),k=await X.importKey("raw",raw,"AES-GCM",false,["decrypt"]),d=await X.decrypt({name:"AES-GCM",iv:p.slice(0,12),additionalData:AD},k,p.slice(12));return X.importKey("pkcs8",d,{name:"ECDH",namedCurve:"P-256"},false,["deriveBits"])};
+async function run(k){const r=await fetch("app.bin");if(!r.ok)throw Error("net");const d=new Uint8Array(await r.arrayBuffer()),e=await X.importKey("raw",b64(EPK),{name:"ECDH",namedCurve:"P-256"},false,[]),z=await X.digest("SHA-256",await X.deriveBits({name:"ECDH",public:e},k,256)),a=await X.importKey("raw",z,"AES-GCM",false,["decrypt"]),t=new TextDecoder().decode(await X.decrypt({name:"AES-GCM",iv:d.slice(0,12),additionalData:AD},a,d.slice(12)));
+ if(document.readyState!=="complete")await new Promise(r=>addEventListener("load",r,{once:true}));await new Promise(r=>setTimeout(r));document.open();document.write(t);document.close()}
+async function derive(pw){const b=await X.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);return new Uint8Array(await X.deriveBits({name:"PBKDF2",salt:b64(SALT),iterations:ITER,hash:"SHA-256"},b,256))}
+const $=i=>document.getElementById(i),net="Could not load the dashboard. Check the internet and try again.";
+(async()=>{let k;try{const s=localStorage.getItem(KEYNAME);if(!s)return;k=await key(b64(s))}catch(e){return}try{await run(k)}catch(e){$("err").textContent=net}})();
+$("f").onsubmit=async e=>{e.preventDefault();const g=$("go"),x=m=>{$("err").textContent=m;g.disabled=false;g.textContent="Open"};g.disabled=true;g.textContent="Opening";$("err").textContent="";let raw,k;try{raw=await derive($("pw").value);k=await key(raw)}catch(_){return x("Wrong password. Try again.")}try{if($("rem").checked)localStorage.setItem(KEYNAME,btoa(String.fromCharCode(...raw)))}catch(_){}try{await run(k)}catch(_){x(net)}};
+})();
+</script></body></html>
